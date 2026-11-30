@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hirely — Voice Agent</title>
+    <meta
+      name="description"
+      content="Hirely voice agent. Speak Telugu, Hindi or English. No forms. No typing."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500&family=Noto+Sans+Telugu:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      /* ------------------------------------------------------------------ */
+      /* Agent-specific styles                                                */
+      /* ------------------------------------------------------------------ */
+
+      .agent-body {
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        background-color: var(--bg);
+      }
+
+      /* Header ------------------------------------------------------------ */
+      .site-header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 50;
+        padding: clamp(16px, 2.4vh, 28px) clamp(14px, 3vw, 32px) 0;
+        pointer-events: none;
+      }
+
+      .header-inner {
+        max-width: 720px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(18px, 2.8vw, 28px);
+        pointer-events: auto;
+      }
+
+      .logo {
+        width: clamp(40px, 4.4vw, 46px);
+        height: clamp(40px, 4.4vw, 46px);
+        min-width: 44px;
+        min-height: 44px;
+        border-radius: 50%;
+        background: var(--pill-light);
+        box-shadow: var(--nav-shadow);
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        transition: transform 0.28s var(--ease);
+        text-decoration: none;
+      }
+
+      .logo:hover { transform: scale(1.04); }
+
+      .logo-fallback {
+        font-family: var(--font-display, monospace);
+        color: var(--nav-text);
+        font-size: 20px;
+        line-height: 1;
+      }
+
+      .nav-pill {
+        background: var(--pill-light);
+        height: clamp(44px, 5.2vw, 48px);
+        max-width: 430px;
+        flex: 1;
+        padding: 4px 8px;
+        border-radius: 999px;
+        box-shadow: var(--nav-shadow);
+        display: flex;
+        align-items: center;
+        justify-content: space-around;
+      }
+
+      .nav-link {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 10px;
+        font-weight: 500;
+        font-size: clamp(13px, 1.4vw, 15px);
+        color: var(--nav-text);
+        opacity: 0.5;
+        white-space: nowrap;
+        transition: opacity 0.22s var(--ease);
+        text-decoration: none;
+      }
+
+      .nav-link:hover { opacity: 0.75; }
+
+      .cta-pill {
+        height: clamp(44px, 5.2vw, 48px);
+        min-height: 44px;
+        padding: 0 20px;
+        border-radius: 999px;
+        background: var(--pill-dark);
+        color: #C8D6E6;
+        box-shadow: var(--nav-shadow);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 500;
+        font-size: clamp(13px, 1.4vw, 15px);
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 0.25s var(--ease), color 0.25s var(--ease);
+        text-decoration: none;
+      }
+
+      .cta-pill:hover { background: #1D2B42; color: #fff; }
+
+      /* Main layout ------------------------------------------------------- */
+      .agent-main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 100px 16px 48px;
+        gap: 24px;
+        max-width: 600px;
+        margin: 0 auto;
+        width: 100%;
+      }
+
+      /* Language selector ------------------------------------------------- */
+      .lang-selector {
+        display: flex;
+        gap: 8px;
+        background: var(--surface);
+        border-radius: 999px;
+        padding: 4px;
+        border: 1px solid var(--line);
+      }
+
+      .lang-btn {
+        padding: 8px 20px;
+        border-radius: 999px;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--muted);
+        background: none;
+        border: none;
+        cursor: pointer;
+        transition: background 0.2s, color 0.2s;
+        min-height: 36px;
+      }
+
+      .lang-btn.active {
+        background: var(--surface-2);
+        color: var(--text);
+      }
+
+      .lang-btn:hover:not(.active) { color: var(--text); }
+
+      /* Consent note ------------------------------------------------------ */
+      .consent-note {
+        display: none;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px 18px;
+        font-size: 13px;
+        color: var(--muted);
+        line-height: 1.5;
+        text-align: center;
+        max-width: 480px;
+      }
+
+      .consent-note.visible { display: block; }
+
+      /* Spoken text display ----------------------------------------------- */
+      .speech-display {
+        width: 100%;
+        min-height: 96px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 24px;
+        font-size: clamp(18px, 3vw, 24px);
+        line-height: 1.5;
+        color: var(--text);
+        text-align: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: border-color 0.3s;
+        word-break: break-word;
+      }
+
+      .speech-display.agent-speaking {
+        border-color: var(--accent);
+      }
+
+      /* Transcript line --------------------------------------------------- */
+      .transcript-line {
+        font-size: 15px;
+        color: var(--muted);
+        min-height: 22px;
+        text-align: center;
+        font-style: italic;
+      }
+
+      /* Status line ------------------------------------------------------- */
+      .status-line {
+        font-size: 13px;
+        color: var(--muted);
+        text-align: center;
+        min-height: 20px;
+        letter-spacing: 0.01em;
+      }
+
+      /* Mic button -------------------------------------------------------- */
+      .mic-wrap {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .mic-btn {
+        width: 88px;
+        height: 88px;
+        border-radius: 50%;
+        background: var(--surface-2);
+        border: 2px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.25s, border-color 0.25s, transform 0.15s;
+        position: relative;
+      }
+
+      .mic-btn:hover:not(:disabled) {
+        background: #1a2b40;
+        border-color: var(--accent);
+        transform: scale(1.04);
+      }
+
+      .mic-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      .mic-btn.listening {
+        background: #0d2240;
+        border-color: var(--accent);
+        animation: micPulse 1.4s ease-in-out infinite;
+      }
+
+      .mic-btn.thinking {
+        border-color: var(--muted);
+        cursor: wait;
+      }
+
+      @keyframes micPulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(156, 196, 240, 0.4); }
+        50% { box-shadow: 0 0 0 16px rgba(156, 196, 240, 0); }
+      }
+
+      .mic-btn svg {
+        width: 36px;
+        height: 36px;
+        pointer-events: none;
+      }
+
+      /* Spinner (thinking state) ----------------------------------------- */
+      .spinner {
+        display: none;
+        width: 36px;
+        height: 36px;
+        border: 3px solid var(--line);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+
+      .mic-btn.thinking .spinner { display: block; }
+      .mic-btn.thinking .mic-icon { display: none; }
+
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+
+      .mic-label {
+        font-size: 13px;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      /* Replay button ----------------------------------------------------- */
+      .replay-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.2s;
+        position: absolute;
+        right: -52px;
+        top: 24px;
+      }
+
+      .replay-btn:hover { background: var(--surface-2); }
+
+      .replay-btn svg {
+        width: 20px;
+        height: 20px;
+        color: var(--muted);
+        pointer-events: none;
+      }
+
+      /* Tap-button fallback ----------------------------------------------- */
+      .tap-buttons {
+        display: none;
+        flex-direction: column;
+        gap: 10px;
+        width: 100%;
+        max-width: 320px;
+      }
+
+      .tap-buttons.visible { display: flex; }
+
+      .tap-btn {
+        padding: 14px 24px;
+        border-radius: 12px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        color: var(--text);
+        font-size: 15px;
+        font-weight: 500;
+        cursor: pointer;
+        text-align: center;
+        transition: background 0.2s, border-color 0.2s;
+      }
+
+      .tap-btn:hover {
+        background: var(--surface-2);
+        border-color: var(--accent);
+      }
+
+      /* Job offer card ---------------------------------------------------- */
+      .job-card {
+        display: none;
+        width: 100%;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 20px 24px;
+        gap: 16px;
+        flex-direction: column;
+      }
+
+      .job-card.visible { display: flex; }
+
+      .job-card-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .job-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--text);
+        margin: 0;
+      }
+
+      .sample-badge {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        padding: 3px 8px;
+        border-radius: 4px;
+        flex-shrink: 0;
+      }
+
+      .job-meta {
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      .job-salary {
+        font-size: 20px;
+        font-weight: 600;
+        color: var(--accent);
+      }
+
+      .job-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .job-action-btn {
+        flex: 1;
+        min-width: 100px;
+        padding: 10px 16px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        border: 1px solid var(--line);
+        transition: background 0.2s, border-color 0.2s;
+        background: var(--surface-2);
+        color: var(--text);
+      }
+
+      .job-action-btn.primary {
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-color: var(--accent);
+      }
+
+      .job-action-btn.primary:hover { background: #b8d8f8; }
+      .job-action-btn:not(.primary):hover { border-color: var(--accent); }
+
+      /* Profile card ------------------------------------------------------ */
+      .profile-card {
+        display: none;
+        width: 100%;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 20px 24px;
+        gap: 10px;
+        flex-direction: column;
+      }
+
+      .profile-card.visible { display: flex; }
+
+      .profile-heading {
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 0 0 4px;
+      }
+
+      .profile-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 15px;
+        color: var(--text);
+        gap: 8px;
+      }
+
+      .profile-row span:first-child { color: var(--muted); }
+
+      /* Delete data button ------------------------------------------------ */
+      .delete-btn {
+        display: none;
+        margin-top: 4px;
+        padding: 10px 20px;
+        border-radius: 10px;
+        background: none;
+        border: 1px solid rgba(220, 80, 80, 0.4);
+        color: #e07070;
+        font-size: 13px;
+        cursor: pointer;
+        transition: background 0.2s, border-color 0.2s;
+        align-self: center;
+      }
+
+      .delete-btn.visible { display: block; }
+      .delete-btn:hover { background: rgba(220, 80, 80, 0.1); border-color: #e07070; }
+
+      /* Demo mode toggle -------------------------------------------------- */
+      .demo-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .demo-row input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+
+      /* Error states ------------------------------------------------------ */
+      .error-panel {
+        display: none;
+        background: var(--surface);
+        border: 1px solid rgba(220, 80, 80, 0.3);
+        border-radius: 16px;
+        padding: 24px;
+        text-align: center;
+        gap: 16px;
+        flex-direction: column;
+        width: 100%;
+      }
+
+      .error-panel.visible { display: flex; }
+
+      .error-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: #e07070;
+        margin: 0;
+      }
+
+      .error-body {
+        font-size: 14px;
+        color: var(--muted);
+        margin: 0;
+        line-height: 1.6;
+      }
+
+      .error-retry-btn {
+        padding: 10px 24px;
+        border-radius: 10px;
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        color: var(--text);
+        font-size: 14px;
+        cursor: pointer;
+        align-self: center;
+        transition: background 0.2s;
+      }
+
+      .error-retry-btn:hover { background: #1a2b40; }
+
+      /* Offline notice ---------------------------------------------------- */
+      .offline-banner {
+        display: none;
+        background: var(--surface);
+        border: 1px solid rgba(255, 180, 60, 0.3);
+        border-radius: 10px;
+        padding: 10px 16px;
+        font-size: 13px;
+        color: #d4a84b;
+        text-align: center;
+      }
+
+      .offline-banner.visible { display: block; }
+
+      /* Success screen ---------------------------------------------------- */
+      .success-screen {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        text-align: center;
+        padding: 24px;
+        background: var(--surface);
+        border: 1px solid rgba(92, 207, 184, 0.3);
+        border-radius: 16px;
+        width: 100%;
+      }
+
+      .success-screen.visible { display: flex; }
+
+      .success-title {
+        font-size: 20px;
+        font-weight: 600;
+        color: var(--success);
+        margin: 0;
+      }
+
+      .success-body {
+        font-size: 15px;
+        color: var(--muted);
+        margin: 0;
+      }
+
+      .restart-btn {
+        padding: 10px 28px;
+        border-radius: 10px;
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        color: var(--text);
+        font-size: 14px;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+
+      .restart-btn:hover { background: #1a2b40; }
+
+      /* Mobile adjustments ----------------------------------------------- */
+      @media (max-width: 540px) {
+        .agent-main { padding: 90px 12px 36px; gap: 20px; }
+        .header-inner { gap: 12px; }
+        .nav-pill { display: none; }
+        .cta-pill { display: none; }
+        .replay-btn { right: -44px; }
+      }
+    </style>
+  </head>
+  <body class="agent-body">
+    <a href="#main-content" class="skip-link">Skip to content</a>
+
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="index.html" class="logo" aria-label="Hirely home">
+          <span class="logo-fallback" aria-hidden="true">H</span>
+        </a>
+
+        <nav class="nav-pill" aria-label="Primary navigation">
+          <a href="index.html#top" class="nav-link">Home</a>
+          <a href="index.html#how" class="nav-link">How it works</a>
+          <a href="index.html#features" class="nav-link">Features</a>
+          <a href="index.html#impact" class="nav-link">Impact</a>
+        </nav>
+
+        <a href="index.html" class="cta-pill">Back to home</a>
+      </div>
+    </header>
+
+    <main id="main-content" class="agent-main">
+
+      <!-- Language selector -->
+      <div class="lang-selector" role="group" aria-label="Select language">
+        <button class="lang-btn active" data-lang="te" type="button">తెలుగు</button>
+        <button class="lang-btn" data-lang="hi" type="button">हिन्दी</button>
+        <button class="lang-btn" data-lang="en" type="button">English</button>
+      </div>
+
+      <!-- Offline notice -->
+      <div class="offline-banner" id="offlineBanner" role="status">
+        Saved on this device. Not synced yet. /
+        इस डिवाइस पर सहेजा गया। /
+        ఈ పరికరంలో సేవ్ చేయబడింది.
+      </div>
+
+      <!-- Error panel (mic denied / no support) -->
+      <div class="error-panel" id="errorPanel" role="alert" aria-live="assertive">
+        <p class="error-title" id="errorTitle"></p>
+        <p class="error-body" id="errorBody"></p>
+        <button class="error-retry-btn" id="errorRetryBtn" type="button">Try again</button>
+      </div>
+
+      <!-- Consent note (shown before first mic use) -->
+      <div class="consent-note" id="consentNote" role="note">
+        Hirely listens only while you speak. We do not store audio. Your browser's speech service may process it.
+      </div>
+
+      <!-- Main spoken text display -->
+      <div class="speech-display" id="speechDisplay" aria-live="polite" aria-atomic="true">
+        Tap the microphone to start.
+      </div>
+
+      <!-- User transcript line -->
+      <div class="transcript-line" id="transcriptLine" aria-live="polite"></div>
+
+      <!-- Status -->
+      <div class="status-line" id="statusLine" aria-live="polite"></div>
+
+      <!-- Mic button -->
+      <div class="mic-wrap">
+        <button
+          class="mic-btn"
+          id="micBtn"
+          type="button"
+          aria-label="Tap to speak"
+          aria-pressed="false"
+        >
+          <!-- Mic icon -->
+          <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="23"/>
+            <line x1="8" y1="23" x2="16" y2="23"/>
+          </svg>
+          <!-- Spinner (thinking) -->
+          <div class="spinner" aria-hidden="true"></div>
+        </button>
+
+        <!-- Replay button -->
+        <button class="replay-btn" id="replayBtn" type="button" aria-label="Replay last message">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="1 4 1 10 7 10"/>
+            <path d="M3.51 15a9 9 0 1 0 .49-4"/>
+          </svg>
+        </button>
+
+        <span class="mic-label" id="micLabel">Tap to speak</span>
+      </div>
+
+      <!-- Tap-button fallback (shown after 2 retries) -->
+      <div class="tap-buttons" id="tapButtons" role="group" aria-label="Select an option">
+        <!-- Buttons are injected by JS depending on state -->
+      </div>
+
+      <!-- Job offer card -->
+      <div class="job-card" id="jobCard" aria-live="polite">
+        <div class="job-card-header">
+          <h2 class="job-title" id="jobTitle"></h2>
+          <span class="sample-badge" id="sampleBadge" hidden>SAMPLE</span>
+        </div>
+        <p class="job-meta" id="jobMeta"></p>
+        <p class="job-salary" id="jobSalary"></p>
+        <div class="job-actions">
+          <button class="job-action-btn primary" id="jobApplyBtn" type="button">Apply</button>
+          <button class="job-action-btn" id="jobNextBtn" type="button">Next job</button>
+          <button class="job-action-btn" id="jobStopBtn" type="button">Stop</button>
+        </div>
+      </div>
+
+      <!-- Profile summary card (shown at PROFILE_REVIEW) -->
+      <div class="profile-card" id="profileCard">
+        <p class="profile-heading">Your profile</p>
+        <div class="profile-row"><span>Work</span><span id="profileWork"></span></div>
+        <div class="profile-row"><span>Experience</span><span id="profileYears"></span></div>
+        <div class="profile-row"><span>Area</span><span id="profileArea"></span></div>
+      </div>
+
+      <!-- Success screen (after APPLIED) -->
+      <div class="success-screen" id="successScreen">
+        <p class="success-title" id="successTitle">Application sent</p>
+        <p class="success-body" id="successBody">Good luck!</p>
+        <button class="restart-btn" id="restartBtn" type="button">Start over</button>
+      </div>
+
+      <!-- Demo mode toggle -->
+      <div class="demo-row">
+        <label for="demoToggle">Demo mode</label>
+        <input type="checkbox" id="demoToggle" />
+      </div>
+
+      <!-- Delete data button (visible after profile is saved) -->
+      <button class="delete-btn" id="deleteBtn" type="button">Delete my data</button>
+
+    </main>
+
+    <script type="module">
+      import { HirelyAgent } from './src/agent/agent.js';
+
+      // ---------------------------------------------------------------------------
+      // DOM references
+      // ---------------------------------------------------------------------------
+      const micBtn       = document.getElementById('micBtn');
+      const micLabel     = document.getElementById('micLabel');
+      const replayBtn    = document.getElementById('replayBtn');
+      const speechDisp   = document.getElementById('speechDisplay');
+      const transcriptLn = document.getElementById('transcriptLine');
+      const statusLine   = document.getElementById('statusLine');
+      const tapButtons   = document.getElementById('tapButtons');
+      const jobCard      = document.getElementById('jobCard');
+      const jobTitle     = document.getElementById('jobTitle');
+      const sampleBadge  = document.getElementById('sampleBadge');
+      const jobMeta      = document.getElementById('jobMeta');
+      const jobSalary    = document.getElementById('jobSalary');
+      const jobApplyBtn  = document.getElementById('jobApplyBtn');
+      const jobNextBtn   = document.getElementById('jobNextBtn');
+      const jobStopBtn   = document.getElementById('jobStopBtn');
+      const profileCard  = document.getElementById('profileCard');
+      const profileWork  = document.getElementById('profileWork');
+      const profileYears = document.getElementById('profileYears');
+      const profileArea  = document.getElementById('profileArea');
+      const successScreen= document.getElementById('successScreen');
+      const successTitle = document.getElementById('successTitle');
+      const successBody  = document.getElementById('successBody');
+      const restartBtn   = document.getElementById('restartBtn');
+      const deleteBtn    = document.getElementById('deleteBtn');
+      const demoToggle   = document.getElementById('demoToggle');
+      const consentNote  = document.getElementById('consentNote');
+      const errorPanel   = document.getElementById('errorPanel');
+      const errorTitle   = document.getElementById('errorTitle');
+      const errorBody    = document.getElementById('errorBody');
+      const errorRetryBtn= document.getElementById('errorRetryBtn');
+      const offlineBanner= document.getElementById('offlineBanner');
+      const langBtns     = document.querySelectorAll('.lang-btn');
+
+      // ---------------------------------------------------------------------------
+      // State
+      // ---------------------------------------------------------------------------
+      let agent = null;
+      let currentLanguage = 'te';
+      let consentShown = false;
+      let isListening = false;
+      let agentStarted = false;
+      let lastSpokenText = '';
+
+      const LABEL = {
+        te: { tap: 'మాట్లాడటానికి నొక్కండి', listening: 'వింటున్నాను...', thinking: 'ఆలోచిస్తున్నాను...' },
+        hi: { tap: 'बोलने के लिए दबाएं', listening: 'सुन रहा हूं...', thinking: 'सोच रहा हूं...' },
+        en: { tap: 'Tap to speak', listening: 'Listening...', thinking: 'Thinking...' },
+      };
+
+      const CATEGORY_LABELS = {
+        security: { te: 'సెక్యూరిటీ గార్డ్', hi: 'सुरक्षा गार्ड', en: 'Security Guard' },
+        driver:   { te: 'డ్రైవర్', hi: 'ड्राइवर', en: 'Driver' },
+        cook:     { te: 'కుక్', hi: 'रसोइया', en: 'Cook' },
+        helper:   { te: 'హెల్పర్', hi: 'सहायक', en: 'Helper' },
+        delivery: { te: 'డెలివరీ రైడర్', hi: 'डिलीवरी राइडर', en: 'Delivery Rider' },
+      };
+
+      // TAP buttons per state
+      const TAP_BUTTON_CONFIG = {
+        ASK_WORK: [
+          { label: { te: 'సెక్యూరిటీ గార్డ్', hi: 'सुरक्षा गार्ड', en: 'Security Guard' }, value: 'security' },
+          { label: { te: 'డ్రైవర్', hi: 'ड्राइवर', en: 'Driver' }, value: 'driver' },
+          { label: { te: 'కుక్', hi: 'रसोइया', en: 'Cook' }, value: 'cook' },
+          { label: { te: 'హెల్పర్', hi: 'सहायक', en: 'Helper' }, value: 'helper' },
+          { label: { te: 'డెలివరీ రైడర్', hi: 'डिलीवरी राइडर', en: 'Delivery Rider' }, value: 'delivery' },
+        ],
+        CONFIRM_WORK: [
+          { label: { te: 'అవును', hi: 'हां', en: 'Yes' }, value: '__yes__' },
+          { label: { te: 'కాదు', hi: 'नहीं', en: 'No' }, value: '__no__' },
+        ],
+        ASK_YEARS: [
+          { label: { te: 'ఒక సంవత్సరం', hi: '1 साल', en: '1 year' }, value: 1 },
+          { label: { te: 'రెండు సంవత్సరాలు', hi: '2 साल', en: '2 years' }, value: 2 },
+          { label: { te: 'అయిదు సంవత్సరాలు', hi: '5 साल', en: '5 years' }, value: 5 },
+          { label: { te: 'పది సంవత్సరాలు', hi: '10 साल', en: '10 years' }, value: 10 },
+        ],
+        CONFIRM_YEARS: [
+          { label: { te: 'అవును', hi: 'हां', en: 'Yes' }, value: '__yes__' },
+          { label: { te: 'కాదు', hi: 'नहीं', en: 'No' }, value: '__no__' },
+        ],
+        ASK_AREA: [
+          { label: { te: 'గచ్చిబౌలి', hi: 'गच्चीबावली', en: 'Gachibowli' }, value: 'Gachibowli' },
+          { label: { te: 'మాధాపూర్', hi: 'मधापुर', en: 'Madhapur' }, value: 'Madhapur' },
+          { label: { te: 'కూకట్‌పల్లి', hi: 'कुकटपल्ली', en: 'Kukatpally' }, value: 'Kukatpally' },
+          { label: { te: 'అమీర్‌పేట', hi: 'अमीरपेट', en: 'Ameerpet' }, value: 'Ameerpet' },
+          { label: { te: 'సికింద్రాబాద్', hi: 'सिकंदराबाद', en: 'Secunderabad' }, value: 'Secunderabad' },
+          { label: { te: 'హైటెక్ సిటీ', hi: 'हाइटेक सिटी', en: 'Hitech City' }, value: 'Hitech City' },
+          { label: { te: 'ఉప్పల్', hi: 'उप्पल', en: 'Uppal' }, value: 'Uppal' },
+          { label: { te: 'ఎల్బీ నగర్', hi: 'एलबी नगर', en: 'LB Nagar' }, value: 'LB Nagar' },
+        ],
+        CONFIRM_AREA: [
+          { label: { te: 'అవును', hi: 'हां', en: 'Yes' }, value: '__yes__' },
+          { label: { te: 'కాదు', hi: 'नहीं', en: 'No' }, value: '__no__' },
+        ],
+        PROFILE_REVIEW: [
+          { label: { te: 'అవును, సరిగ్గా ఉంది', hi: 'हां, सही है', en: 'Yes, correct' }, value: '__yes__' },
+          { label: { te: 'కాదు, మళ్ళీ చెప్పండి', hi: 'नहीं, फिर से', en: 'No, start over' }, value: '__no__' },
+        ],
+        JOB_OFFER: [
+          { label: { te: 'దరఖాస్తు చేయండి', hi: 'आवेदन करें', en: 'Apply' }, value: 'apply' },
+          { label: { te: 'తదుపరి', hi: 'अगला', en: 'Next job' }, value: 'next' },
+          { label: { te: 'ఆపు', hi: 'रुको', en: 'Stop' }, value: 'stop' },
+        ],
+      };
+
+      // ---------------------------------------------------------------------------
+      // UI helpers
+      // ---------------------------------------------------------------------------
+
+      function setMicState(state) {
+        // state: 'ready' | 'listening' | 'thinking' | 'disabled'
+        micBtn.classList.remove('listening', 'thinking');
+        micBtn.disabled = false;
+        isListening = false;
+
+        if (state === 'listening') {
+          micBtn.classList.add('listening');
+          micBtn.setAttribute('aria-pressed', 'true');
+          micLabel.textContent = LABEL[currentLanguage]?.listening ?? 'Listening...';
+          isListening = true;
+        } else if (state === 'thinking') {
+          micBtn.classList.add('thinking');
+          micBtn.disabled = true;
+          micLabel.textContent = LABEL[currentLanguage]?.thinking ?? 'Thinking...';
+        } else if (state === 'disabled') {
+          micBtn.disabled = true;
+          micBtn.setAttribute('aria-pressed', 'false');
+          micLabel.textContent = '';
+        } else {
+          // ready
+          micBtn.setAttribute('aria-pressed', 'false');
+          micLabel.textContent = LABEL[currentLanguage]?.tap ?? 'Tap to speak';
+        }
+      }
+
+      function setSpokenText(text, agentSpeaking = false) {
+        speechDisp.textContent = text;
+        speechDisp.classList.toggle('agent-speaking', agentSpeaking);
+        if (text) lastSpokenText = text;
+      }
+
+      function setTranscript(text) {
+        transcriptLn.textContent = text ? `"${text}"` : '';
+      }
+
+      function setStatus(text) {
+        statusLine.textContent = text;
+      }
+
+      function showTapButtons(state) {
+        const config = TAP_BUTTON_CONFIG[state] ?? TAP_BUTTON_CONFIG['ASK_WORK'];
+        tapButtons.innerHTML = '';
+        for (const btn of config) {
+          const el = document.createElement('button');
+          el.className = 'tap-btn';
+          el.type = 'button';
+          el.textContent = btn.label[currentLanguage] ?? btn.label.en;
+          el.dataset.value = typeof btn.value === 'number' ? String(btn.value) : btn.value;
+          el.addEventListener('click', () => onTapButton(btn.value));
+          tapButtons.appendChild(el);
+        }
+        tapButtons.classList.add('visible');
+      }
+
+      function hideTapButtons() {
+        tapButtons.classList.remove('visible');
+        tapButtons.innerHTML = '';
+      }
+
+      function showJobCard(job) {
+        jobTitle.textContent = job.title;
+        jobMeta.textContent = `${job.employer ?? ''} · ${job.area}`.replace(/^·\s*/, '');
+        jobSalary.textContent = `${job.salary_monthly.toLocaleString('en-IN')} / month`;
+        sampleBadge.hidden = !job.is_sample;
+        jobCard.classList.add('visible');
+      }
+
+      function hideJobCard() {
+        jobCard.classList.remove('visible');
+      }
+
+      function showProfileCard(profile, language) {
+        profileWork.textContent = CATEGORY_LABELS[profile.category]?.[language] ?? profile.category ?? '-';
+        profileYears.textContent = profile.years !== null ? `${profile.years} year${profile.years !== 1 ? 's' : ''}` : '-';
+        profileArea.textContent = profile.area ?? '-';
+        profileCard.classList.add('visible');
+      }
+
+      function hideProfileCard() {
+        profileCard.classList.remove('visible');
+      }
+
+      function showSuccess(store) {
+        successTitle.textContent = store.language === 'te' ? 'మీ దరఖాస్తు పంపబడింది' : store.language === 'hi' ? 'आवेदन भेज दिया गया' : 'Application sent';
+        successBody.textContent = store.language === 'te' ? 'శుభాకాంక్షలు!' : store.language === 'hi' ? 'शुभकामनाएं!' : 'Good luck!';
+        successScreen.classList.add('visible');
+      }
+
+      function hideSuccess() {
+        successScreen.classList.remove('visible');
+      }
+
+      function showError(type) {
+        const messages = {
+          mic_denied: {
+            title: 'Microphone access denied',
+            body: 'Please allow microphone access in your browser settings, then tap "Try again".\n\nमाइक्रोफोन की अनुमति दें।\nమైక్రోఫోన్ అనుమతి ఇవ్వండి.',
+          },
+          no_speech_support: {
+            title: 'Voice input not supported',
+            body: 'Please use Google Chrome for voice input.\n\nकृपया Google Chrome का उपयोग करें।\nGoogle Chrome వాడండి.',
+          },
+        };
+        const msg = messages[type] ?? { title: 'An error occurred', body: 'Please try again.' };
+        errorTitle.textContent = msg.title;
+        errorBody.textContent = msg.body;
+        errorPanel.classList.add('visible');
+        micBtn.disabled = true;
+
+        // Switch to demo mode automatically on error
+        demoToggle.checked = true;
+        if (agent) agent.setDemoMode(true);
+      }
+
+      function hideError() {
+        errorPanel.classList.remove('visible');
+        micBtn.disabled = false;
+      }
+
+      function showOffline() {
+        offlineBanner.classList.add('visible');
+      }
+
+      // ---------------------------------------------------------------------------
+      // Render from store state
+      // ---------------------------------------------------------------------------
+
+      function renderFromStore(store) {
+        const { state, profile, matches, jobIndex, profileId, language } = store;
+
+        // Update language on UI
+        currentLanguage = language;
+
+        // Consent note: show before first mic use
+        if (!consentShown && (state === 'ASK_WORK' || state === 'GREETING')) {
+          consentNote.classList.add('visible');
+          consentShown = true;
+        }
+
+        // Profile card
+        if (['PROFILE_REVIEW', 'JOB_OFFER', 'APPLIED', 'ENDED'].includes(state) && profile.category) {
+          showProfileCard(profile, language);
+        } else {
+          hideProfileCard();
+        }
+
+        // Job card
+        if (state === 'JOB_OFFER' && matches.length > 0) {
+          showJobCard(matches[jobIndex]);
+          setMicState('ready');
+        } else {
+          hideJobCard();
+        }
+
+        // Success screen
+        if (state === 'APPLIED') {
+          showSuccess(store);
+          setMicState('disabled');
+          hideTapButtons();
+        } else {
+          hideSuccess();
+        }
+
+        // Ended
+        if (state === 'ENDED') {
+          setMicState('disabled');
+          hideTapButtons();
+        }
+
+        // Delete button
+        if (profileId) {
+          deleteBtn.classList.add('visible');
+        }
+
+        // Mic label text update for language change
+        if (state === 'ASK_WORK' || state === 'ASK_YEARS' || state === 'ASK_AREA' ||
+            state === 'CONFIRM_WORK' || state === 'CONFIRM_YEARS' || state === 'CONFIRM_AREA' ||
+            state === 'PROFILE_REVIEW' || state === 'JOB_OFFER') {
+          if (!isListening) {
+            micLabel.textContent = LABEL[language]?.tap ?? 'Tap to speak';
+          }
+        }
+      }
+
+      // ---------------------------------------------------------------------------
+      // Event handlers
+      // ---------------------------------------------------------------------------
+
+      function onTapButton(value) {
+        if (!agent) return;
+        hideTapButtons();
+        if (value === '__yes__') {
+          agent.handleTapButton('__yes__');
+          // Dispatch CONFIRM_YES
+          agent._dispatch('CONFIRM_YES');
+        } else if (value === '__no__') {
+          agent._dispatch('CONFIRM_NO');
+        } else {
+          agent.handleTapButton(value);
+        }
+      }
+
+      micBtn.addEventListener('click', () => {
+        if (!agent) {
+          initAgent(currentLanguage);
+          return;
+        }
+        hideError();
+        if (isListening) {
+          agent.stopListening();
+          setMicState('ready');
+        } else {
+          setMicState('listening');
+          setTranscript('');
+          agent.startListening();
+        }
+      });
+
+      replayBtn.addEventListener('click', () => {
+        if (agent) {
+          agent.synthesis.speak(lastSpokenText, currentLanguage, () => {});
+        }
+      });
+
+      restartBtn.addEventListener('click', () => {
+        if (agent) {
+          agent._dispatch('RESTART');
+          hideSuccess();
+          hideJobCard();
+          hideTapButtons();
+          hideError();
+          hideProfileCard();
+          consentShown = false;
+          consentNote.classList.remove('visible');
+          setSpokenText('Tap the microphone to start.');
+          setTranscript('');
+          setStatus('');
+          setMicState('ready');
+          agent.start();
+        }
+      });
+
+      deleteBtn.addEventListener('click', async () => {
+        if (agent && confirm('Delete all your data from Hirely?')) {
+          await agent.deleteData();
+          deleteBtn.classList.remove('visible');
+        }
+      });
+
+      demoToggle.addEventListener('change', (e) => {
+        if (agent) agent.setDemoMode(e.target.checked);
+      });
+
+      // Job card buttons
+      jobApplyBtn.addEventListener('click', () => {
+        if (!agent) return;
+        hideTapButtons();
+        agent._dispatch('APPLY_JOB');
+        agent.applyToCurrentJob();
+      });
+
+      jobNextBtn.addEventListener('click', () => {
+        if (!agent) return;
+        agent._dispatch('NEXT_JOB');
+      });
+
+      jobStopBtn.addEventListener('click', () => {
+        if (!agent) return;
+        agent._dispatch('RESTART');
+        hideJobCard();
+        hideProfileCard();
+        hideTapButtons();
+        setSpokenText('Tap the microphone to start.');
+        setMicState('ready');
+      });
+
+      // Language selector
+      langBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const lang = btn.dataset.lang;
+          if (lang === currentLanguage) return;
+
+          langBtns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentLanguage = lang;
+
+          if (agent) {
+            agent.setLanguage(lang);
+          } else {
+            initAgent(lang);
+          }
+        });
+      });
+
+      // Network status
+      window.addEventListener('offline', showOffline);
+      window.addEventListener('online', () => offlineBanner.classList.remove('visible'));
+
+      // ---------------------------------------------------------------------------
+      // Agent init
+      // ---------------------------------------------------------------------------
+
+      function initAgent(language = 'te') {
+        if (agentStarted) {
+          if (agent) agent.setLanguage(language);
+          return;
+        }
+        agentStarted = true;
+
+        agent = new HirelyAgent({
+          language,
+          demoMode: demoToggle.checked,
+
+          onStateChange(store) {
+            renderFromStore(store);
+          },
+
+          onSpeak(text) {
+            setSpokenText(text, true);
+            setStatus('');
+            // After speaking, show mic as ready (the agent will also listen)
+            speechDisp.classList.add('agent-speaking');
+            setTimeout(() => {
+              speechDisp.classList.remove('agent-speaking');
+            }, text.length * 60 + 1000); // rough estimate
+          },
+
+          onShowTapButtons(state) {
+            showTapButtons(state);
+            setStatus(language === 'te' ? 'నొక్కి ఎంచుకోండి' : language === 'hi' ? 'टैप करके चुनें' : 'Tap to select');
+          },
+
+          onError(type) {
+            showError(type);
+          },
+        });
+
+        // Override _speak to also update UI cleanly
+        const origSpeak = agent._speak.bind(agent);
+        agent._speak = async (text) => {
+          setSpokenText(text, true);
+          setMicState('thinking');
+          setTranscript('');
+          await origSpeak(text);
+          speechDisp.classList.remove('agent-speaking');
+          setMicState('ready');
+        };
+
+        // Override recognition callbacks to update mic state
+        const origOnResult = agent._onSpeechResult.bind(agent);
+        agent._onSpeechResult = (t) => {
+          setTranscript(t);
+          setMicState('thinking');
+          origOnResult(t);
+        };
+
+        const origOnNoSpeech = agent._onNoSpeech.bind(agent);
+        agent._onNoSpeech = () => {
+          setMicState('ready');
+          origOnNoSpeech();
+        };
+
+        agent.recognition.onResult = (t) => agent._onSpeechResult(t);
+        agent.recognition.onEnd = () => {
+          if (isListening) setMicState('ready');
+        };
+        agent.recognition.onNoSpeech = () => agent._onNoSpeech();
+
+        agent.start().catch(err => {
+          console.error('agent start error:', err);
+        });
+      }
+
+      // Auto-start on page load
+      initAgent(currentLanguage);
+    </script>
+  </body>
+</html>

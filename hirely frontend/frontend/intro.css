@@ -1,0 +1,52 @@
+:root {
+  --intro-bg: #171717;
+}
+
+html.intro-active,
+html.intro-active body {
+  overflow: hidden;
+  background: var(--intro-bg);
+}
+
+html.intro-active body > :not(#intro) {
+  visibility: hidden;
+  opacity: 0;
+}
+
+html.intro-active *,
+html.intro-active *::before,
+html.intro-active *::after {
+  animation-play-state: paused !important;
+}
+
+#intro {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--intro-bg);
+  cursor: none;
+  opacity: 0;
+  transition: opacity 240ms ease-out;
+}
+
+#intro.ready {
+  opacity: 1;
+}
+
+#intro.out {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1100ms ease-out;
+}
+
+#intro .hands {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Hirely",
+  "description": "Voice-first job-application assistant for blue-collar workers in India.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": []
+}

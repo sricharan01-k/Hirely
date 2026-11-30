@@ -1,0 +1,62 @@
+### Variables
+@baseUrl = http://localhost:8787/api
+@deviceId = test-device-id-00001
+
+### GET /api/health
+GET {{baseUrl}}/health
+
+### POST /api/profile/extract — Telugu transcript example
+POST {{baseUrl}}/profile/extract
+Content-Type: application/json
+
+{
+  "language": "te",
+  "step": "work",
+  "transcript": "నేను సెక్యూరిటీ గార్డ్ పని చేస్తాను"
+}
+
+### POST /api/profile/extract — English example
+POST {{baseUrl}}/profile/extract
+Content-Type: application/json
+
+{
+  "language": "en",
+  "step": "yesno",
+  "transcript": "yes"
+}
+
+### POST /api/profiles — Create a profile
+POST {{baseUrl}}/profiles
+Content-Type: application/json
+
+{
+  "device_id": "test-device-id-00001",
+  "language": "te",
+  "job_category": "security",
+  "years": 3,
+  "area": "Gachibowli",
+  "expected_salary": 16000
+}
+
+### GET /api/jobs/match — Security jobs near Gachibowli
+GET {{baseUrl}}/jobs/match?category=security&area=Gachibowli&limit=3
+
+### POST /api/applications — Apply for a job
+# Replace <profile_id> and <job_id> with real IDs from above responses
+POST {{baseUrl}}/applications
+Content-Type: application/json
+x-device-id: {{deviceId}}
+
+{
+  "profile_id": "<profile_id>",
+  "job_id": "<job_id>"
+}
+
+### GET /api/applications — List applications by device
+GET {{baseUrl}}/applications
+x-device-id: {{deviceId}}
+
+### DELETE /api/profiles/:id — Delete a profile
+# Replace <profile_id> with real ID
+DELETE {{baseUrl}}/profiles/<profile_id>
+x-device-id: {{deviceId}}
